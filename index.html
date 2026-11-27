@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài 3 JS - Máy Tính Bỏ Túi Pastel</title>
+    <style>
+        :root {
+            --bg-color: #fdf6f9;
+            --card-bg: #ffffff;
+            --primary-color: #7b5293;
+            --primary-hover: #653f7c;
+            --accent-color: #f2e6f7;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --btn-bg: #faf7fc;
+            --btn-hover: #f0e6f5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .calc-card {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 360px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--accent-color);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 20px;
+            margin: 0 0 4px 0;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin: 0 0 20px 0;
+            text-align: center;
+        }
+
+        /* Màn hình hiển thị máy tính */
+        .calculator-screen {
+            background-color: #faf7fc;
+            border: 1px solid var(--accent-color);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: right;
+            margin-bottom: 20px;
+            min-height: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-break: break-all;
+        }
+
+        #previous-operand {
+            font-size: 13px;
+            color: var(--text-muted);
+            min-height: 18px;
+        }
+
+        #current-operand {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        /* Bàn phím dạng lưới */
+        .calculator-keys {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .calc-btn {
+            background-color: var(--btn-bg);
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            padding: 16px 0;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .calc-btn:hover {
+            background-color: var(--btn-hover);
+        }
+
+        .calc-btn.operator {
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .calc-btn.operator:hover {
+            background-color: #e8d7f1;
+        }
+
+        .calc-btn.span-2 {
+            grid-column: span 2;
+        }
+
+        .calc-btn.equals {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .calc-btn.equals:hover {
+            background-color: var(--primary-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calc-card">
+        <h1>Máy Tính Bỏ Túi</h1>
+        <p class="subtitle">Thực hành xử lý logic & sự kiện JavaScript</p>
+
+        <!-- Màn hình hiển thị -->
+        <div class="calculator-screen">
+            <div id="previous-operand"></div>
+            <div id="current-operand">0</div>
+        </div>
+
+        <!-- Các phím bấm -->
+        <div class="calculator-keys">
+            <button class="calc-btn operator" onclick="clearAll()">AC</button>
+            <button class="calc-btn operator" onclick="deleteDigit()">DEL</button>
+            <button class="calc-btn operator" onclick="appendOperation('/')">÷</button>
+            <button class="calc-btn operator" onclick="appendOperation('*')">×</button>
+
+            <button class="calc-btn" onclick="appendNumber('7')">7</button>
+            <button class="calc-btn" onclick="appendNumber('8')">8</button>
+            <button class="calc-btn" onclick="appendNumber('9')">9</button>
+            <button class="calc-btn operator" onclick="appendOperation('-')">-</button>
+
+            <button class="calc-btn" onclick="appendNumber('4')">4</button>
+            <button class="calc-btn" onclick="appendNumber('5')">5</button>
+            <button class="calc-btn" onclick="appendNumber('6')">6</button>
+            <button class="calc-btn operator" onclick="appendOperation('+')">+</button>
+
+            <button class="calc-btn" onclick="appendNumber('1')">1</button>
+            <button class="calc-btn" onclick="appendNumber('2')">2</button>
+            <button class="calc-btn" onclick="appendNumber('3')">3</button>
+            <button class="calc-btn equals span-2" onclick="compute()">=</button>
+
+            <button class="calc-btn span-2" onclick="appendNumber('0')">0</button>
+            <button class="calc-btn" onclick="appendDecimal()">.</button>
+        </div>
+    </div>
+
+    <script>
+        const previousOperandText = document.getElementById('previous-operand');
+        const currentOperandText = document.getElementById('current-operand');
+
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = undefined;
+        let resetScreen = false;
+
+        function updateDisplay() {
+            currentOperandText.textContent = currentOperand;
+            if (operation != null) {
+                previousOperandText.textContent = `${previousOperand} ${operation}`;
+            } else {
+                previousOperandText.textContent = '';
+            }
+        }
+
+        function appendNumber(number) {
+            if (currentOperand === '0' || resetScreen) {
+                currentOperand = number;
+                resetScreen = false;
+            } else {
+                currentOperand += number;
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (resetScreen) {
+                currentOperand = '0.';
+                resetScreen = false;
+                updateDisplay();
+                return;
+            }
+            if (!currentOperand.includes('.')) {
+                currentOperand += '.';
+                updateDisplay();
+            }
+        }
+
+        function appendOperation(op) {
+            if (currentOperand === '') return;
+            if (previousOperand !== '') {
+                compute();
+            }
+            operation = op;
+            previousOperand = currentOperand;
+            resetScreen = true;
+            updateDisplay();
+        }
+
+        function compute() {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+
+            if (isNaN(prev) || isNaN(current)) return;
+
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        alert('Không thể chia cho số 0!');
+                        clearAll();
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                default:
+                    return;
+            }
+
+            currentOperand = Math.round(computation * 100000000) / 100000000; // Tránh lỗi sai số thập phân JS
+            operation = undefined;
+            previousOperand = '';
+            resetScreen = true;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+        }
+
+        function deleteDigit() {
+            if (resetScreen) return;
+            if (currentOperand.length === 1 || (currentOperand.length === 2 && currentOperand.startsWith('-'))) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+            }
+            updateDisplay();
+        }
+    </script>
+
+</body>
+</html>
